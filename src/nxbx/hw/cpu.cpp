@@ -162,7 +162,7 @@ void cpu::Impl::init(const BootParams &params, machine *machine)
 		throw std::runtime_error(lv2str(highest, "Failed to initialize contiguous memory"));
 	}
 
-	if (!LC86_SUCCESS(mem_init_region_alias(m_lc86cpu, NV2A_VRAM_BASE, 0, m_ramsize))) {
+	if (!LC86_SUCCESS(mem_init_region_alias(m_lc86cpu, NV2A_VRAM_BASE, 0, m_ramsize == RAM_SIZE256 ? NV2A_VRAM_SIZE128 : m_ramsize))) {
 		throw std::runtime_error(lv2str(highest, "Failed to initialize vram memory for nv2a"));
 	}
 
