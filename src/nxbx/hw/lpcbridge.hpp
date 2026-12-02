@@ -16,7 +16,6 @@ public:
 	void init(machine *machine);
 	void reset();
 	void updateIoLogging();
-	void triggerInterrupt();
 
 private:
 	class Impl;

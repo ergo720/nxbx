@@ -27,6 +27,7 @@ class conexant;
 class usb0;
 class lpcbridge;
 class hostbridge;
+class acpi;
 struct BootParams;
 
 class machine
@@ -53,6 +54,7 @@ public:
 	nv2a *getGpu();
 	lpcbridge *getLpcBridge();
 	hostbridge *getHostBridge();
+	acpi *getAcpi();
 	cpu_t *get86cpu();
 	void raise_irq(uint8_t a);
 	void lower_irq(uint8_t a);

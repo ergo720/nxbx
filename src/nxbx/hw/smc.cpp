@@ -4,7 +4,7 @@
 #include "machine.hpp"
 #include "smc.hpp"
 #include "adm1032.hpp"
-#include "lpcbridge.hpp"
+#include "acpi.hpp"
 #include "host.hpp"
 #include <cinttypes>
 #include <atomic>
@@ -65,7 +65,7 @@ private:
 	std::atomic_uint8_t m_tray_state; // atomic because it can be updated by console::update_tray_state
 	// connected devices
 	adm1032 *m_adm1032;
-	lpcbridge *m_lpcbridge;
+	acpi *m_acpi;
 	// registers
 	const std::unordered_map<uint32_t, const std::string> m_regs_info = {
 		{ SMC_VERSION_STR, "VERSION_STR" },
@@ -174,7 +174,7 @@ void smc::Impl::update_tray_state(::tray_state state)
 		state == ::tray_state::no_media ? SMC_INTERRUPT_REASON_TRAY_CLOSED : SMC_INTERRUPT_REASON_TRAY_OPENED;
 	m_tray_state = (uint8_t)state;
 	if (m_regs[SMC_INTERRUPT_ENABLE]) {
-		m_lpcbridge->triggerInterrupt();
+		m_acpi->triggerInterrupt();
 	}
 }
 
@@ -188,7 +188,7 @@ void smc::Impl::reset()
 void smc::Impl::init(machine *machine)
 {
 	m_adm1032 = machine->getAdm1032();
-	m_lpcbridge = machine->getLpcBridge();
+	m_acpi = machine->getAcpi();
 	reset();
 	m_tray_state = SMC_TRAY_STATE_NO_MEDIA;
 	m_regs[SMC_VIDEO_MODE] = SMC_VIDEO_MODE_HDTV; // TODO: make configurable

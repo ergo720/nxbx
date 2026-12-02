@@ -279,6 +279,7 @@ void pci::Impl::init(machine *machine)
 	updateIo(false);
 	reset();
 	createDevice(0, 0, 0); // host bridge
+	createDevice(0, 1, 0); // LPC bridge
 	createDevice(1, 0, 0); // GPU
 }
 
