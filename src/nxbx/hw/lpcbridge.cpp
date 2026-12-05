@@ -9,6 +9,7 @@
 #include "pci.hpp"
 #include "acpi.hpp"
 #include <cinttypes>
+#include <cstring>
 
 #define MODULE_NAME lpcbridge
 
