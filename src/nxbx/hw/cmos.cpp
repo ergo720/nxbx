@@ -29,6 +29,7 @@
 
 #define CMOS_PORT_CMD 0x70
 #define CMOS_PORT_DATA 0x71
+#define CMOS_PORT_EXT_CMD 0x72
 
 
 /** Private device implementation **/
@@ -76,6 +77,7 @@ private:
 	const std::unordered_map<uint32_t, const std::string> m_regs_info = {
 		{ CMOS_PORT_CMD, "COMMAND" },
 		{ CMOS_PORT_DATA, "DATA" },
+		{ CMOS_PORT_EXT_CMD, "COMMAND EXTENDED"},
 	};
 };
 
@@ -239,6 +241,9 @@ void cmos::Impl::write8(uint32_t addr, const uint8_t value)
 	switch (addr)
 	{
 	case CMOS_PORT_CMD:
+	case CMOS_PORT_EXT_CMD:
+		// Unlike PC CMOSes, xbox CMOS addresses linearly its ram with extended command port 0x72 and still accesses the data back from data port 0x71
+		// instead of the extended data port 0x73. This was confirmed by looking at CMOS accesses from a kernel dump
 		m_reg_idx = value;
 		break;
 
@@ -502,7 +507,7 @@ uint64_t cmos::Impl::getNextUpdateTime(uint64_t now)
 void cmos::Impl::updateIo(bool is_update)
 {
 	bool log = module_enabled();
-	if (!LC86_SUCCESS(mem_init_region_io(m_lc86cpu, 0x70, 2, true,
+	if (!LC86_SUCCESS(mem_init_region_io(m_lc86cpu, 0x70, 3, true,
 		{
 			.fnr8 = log ? cpu_read<cmos::Impl, uint8_t, &cmos::Impl::read8<true>> : cpu_read<cmos::Impl, uint8_t, &cmos::Impl::read8<false>>,
 			.fnw8 = log ? cpu_write<cmos::Impl, uint8_t, &cmos::Impl::write8<true>> : cpu_write<cmos::Impl, uint8_t, &cmos::Impl::write8<false>>
