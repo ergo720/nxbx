@@ -819,7 +819,7 @@ namespace fatx {
 			} else {
 				found_cluster = fat_entry;
 			}
-			if (found_cluster == (T)FATX32_CLUSTER_EOC) {
+			if (found_cluster == FATX32_CLUSTER_EOC) {
 				break;
 			}
 			++old_cluster_num;
