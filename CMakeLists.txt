@@ -23,10 +23,6 @@ endif()
 find_package(Vulkan REQUIRED COMPONENTS glslc)
 
 find_package(Git REQUIRED)
-find_package(Python REQUIRED COMPONENTS Interpreter)
-add_custom_target(fetch_kernel_git_hash ALL
- COMMAND ${Python_EXECUTABLE} ${NXBX_ROOT_DIR}/scripts/fetch_kernel_git_hash.py
-)
 
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -217,7 +213,7 @@ source_group(TREE ${NXBX_ROOT_DIR} PREFIX header FILES ${HEADERS})
 source_group(TREE ${NXBX_ROOT_DIR} PREFIX source FILES ${SOURCES})
 
 add_executable(nxbx ${HEADERS} ${SOURCES})
-add_dependencies(nxbx Shaders fetch_kernel_git_hash)
+add_dependencies(nxbx Shaders)
 
 target_link_libraries(nxbx
 	PRIVATE cpu

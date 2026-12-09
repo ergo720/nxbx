@@ -182,7 +182,7 @@ void cpu::Impl::init(const BootParams &params, machine *machine)
 		}
 	}
 
-	// Make sure that we run the latest version of the kernel
+	// Log the version of the kernel we are going to run
 	// NOTE: this must happen after the kernel has been loaded in the guest virtual memory, because the export table is given with guest relative virtual addresses
 	bool KernelVersionFound = false;
 	PIMAGE_EXPORT_DIRECTORY ImageExportDirectory = (PIMAGE_EXPORT_DIRECTORY)(&m_ram[ImageAddress + peHeader->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress]);
@@ -196,17 +196,14 @@ void cpu::Impl::init(const BootParams &params, machine *machine)
 		if (std::strcmp("NboxkrnlVersion", ExportName) == 0) {
 			uint32_t *NboxkrnlVersionAddress = (uint32_t *)(&m_ram[ImageAddress + ExportAddressTable[NameOrdinalsPointer[i]]]);
 			std::string FoundNboxkrnlVersion((const char *)&m_ram[(*NboxkrnlVersionAddress) - CONTIGUOUS_MEMORY_BASE]);
-			std::string ExpectedNboxkrnlVersion(_NBOXKRNL_VERSION);
-			if (ExpectedNboxkrnlVersion.compare(FoundNboxkrnlVersion)) {
-				throw std::runtime_error(lv2str(highest, ("Kernel image has an incorrect version, expected " + ExpectedNboxkrnlVersion + ", got " + FoundNboxkrnlVersion).c_str()));
-			}
+			logger_mod_en(info, nxbx, "Running nboxkrnl version %s", FoundNboxkrnlVersion.c_str());
 			KernelVersionFound = true;
 			break;
 		}
 	}
 
 	if (!KernelVersionFound) {
-		throw std::runtime_error(lv2str(highest, "Kernel image version not found in export table"));
+		logger_mod_en(info, nxbx, "Kernel image version not found in export table");
 	}
 
 	mem_fill_block_virt(m_lc86cpu, 0xF000, 0x1000, 0);
