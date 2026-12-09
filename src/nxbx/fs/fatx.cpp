@@ -17,6 +17,7 @@
 #pragma GCC diagnostic ignored "-Wmultichar"
 #endif
 
+#define IO_BUFFER_SIZE 4096
 #define METADATA_VERSION_NUM 2
 #define METADATA_FAT_OFFSET (sizeof(USER_DATA_AREA) + sizeof(fatx::SUPERBLOCK))
 #define CLUSTER_TABLE_ELEM_SIZE 4096
@@ -598,7 +599,7 @@ namespace fatx {
 		assert(m_cluster_free_num >= clusters_needed); // caller should have checked that there are enough clusters available left
 
 		bool first_found_cluster = false;
-		constexpr uint64_t size_of_buffer = 4096;
+		constexpr uint64_t size_of_buffer = IO_BUFFER_SIZE;
 		char fat_buffer[size_of_buffer];
 		uint64_t fat_length = m_metadata_fat_sizes;
 		uint64_t fat_offset = cluster_to_fat_offset(m_last_allocated_cluster), ori_fat_offset = fat_offset;
@@ -699,14 +700,14 @@ namespace fatx {
 		// Move in the chain until we find the position of the new eoc, then free all the remaining chained clusters until we find the old eoc
 		// NOTE: If the new size is zero, then there's no new eoc, and all clusters become free
 
-		constexpr uint32_t fat_buffer_size = 4096 / sizeof(T);
+		constexpr uint32_t fat_buffer_size = IO_BUFFER_SIZE / sizeof(T);
 		T fat_buffer[fat_buffer_size];
 		uint32_t num_of_freed_clusters = 0;
 		uint64_t fat_offset = cluster_to_fat_offset(start_cluster);
 		uint32_t found_cluster = start_cluster, buffer_cluster = start_cluster, prev_cluster = start_cluster;
 
 		m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-		m_pt_fs.read((char *)fat_buffer, 4096);
+		m_pt_fs.read((char *)fat_buffer, IO_BUFFER_SIZE);
 		if (!m_pt_fs.good()) {
 			m_pt_fs.clear();
 			return io::status_t::STATUS_IO_DEVICE_ERROR;
@@ -724,7 +725,7 @@ namespace fatx {
 				buffer_cluster = found_cluster;
 				fat_offset = cluster_to_fat_offset(found_cluster);
 				m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-				m_pt_fs.read((char *)fat_buffer, 4096);
+				m_pt_fs.read((char *)fat_buffer, IO_BUFFER_SIZE);
 				if (!m_pt_fs.good()) {
 					m_pt_fs.clear();
 					metadata_set_corrupted_state();
@@ -734,7 +735,7 @@ namespace fatx {
 			if (i == (clusters_left - 1)) {
 				fat_buffer[prev_cluster - buffer_cluster] = (T)FATX32_CLUSTER_EOC;
 				m_pt_fs.seekp(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-				m_pt_fs.write((const char *)fat_buffer, 4096);
+				m_pt_fs.write((const char *)fat_buffer, IO_BUFFER_SIZE);
 				if (!m_pt_fs.good()) {
 					m_pt_fs.clear();
 					metadata_set_corrupted_state();
@@ -755,7 +756,7 @@ namespace fatx {
 			++num_of_freed_clusters;
 			if (found_cluster == FATX32_CLUSTER_EOC) {
 				m_pt_fs.seekp(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-				m_pt_fs.write((const char *)fat_buffer, 4096);
+				m_pt_fs.write((const char *)fat_buffer, IO_BUFFER_SIZE);
 				if (!m_pt_fs.good()) {
 					m_pt_fs.clear();
 					metadata_set_corrupted_state();
@@ -765,7 +766,7 @@ namespace fatx {
 			}
 			if (!util::in_range(found_cluster, buffer_cluster, buffer_cluster + fat_buffer_size - 1)) {
 				m_pt_fs.seekp(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-				m_pt_fs.write((const char *)fat_buffer, 4096);
+				m_pt_fs.write((const char *)fat_buffer, IO_BUFFER_SIZE);
 				if (!m_pt_fs.good()) {
 					m_pt_fs.clear();
 					metadata_set_corrupted_state();
@@ -774,7 +775,7 @@ namespace fatx {
 				buffer_cluster = found_cluster;
 				fat_offset = cluster_to_fat_offset(found_cluster);
 				m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-				m_pt_fs.read((char *)fat_buffer, 4096);
+				m_pt_fs.read((char *)fat_buffer, IO_BUFFER_SIZE);
 				if (!m_pt_fs.good()) {
 					m_pt_fs.clear();
 					metadata_set_corrupted_state();
@@ -797,14 +798,14 @@ namespace fatx {
 			return io::status_t::STATUS_DISK_FULL; // not enough free clusters for the dirent stream and/or file/directory
 		}
 
-		constexpr uint32_t fat_buffer_size = 4096 / sizeof(T);
+		constexpr uint32_t fat_buffer_size = IO_BUFFER_SIZE / sizeof(T);
 		T fat_buffer[fat_buffer_size];
 		uint32_t num_of_freed_clusters = 0;
 		uint64_t fat_offset = cluster_to_fat_offset(start_cluster);
 		uint32_t found_cluster = start_cluster, buffer_cluster = start_cluster, old_cluster_num = 0, buffer_offset;
 
 		m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-		m_pt_fs.read((char *)fat_buffer, 4096);
+		m_pt_fs.read((char *)fat_buffer, IO_BUFFER_SIZE);
 		if (!m_pt_fs.good()) {
 			m_pt_fs.clear();
 			return io::status_t::STATUS_IO_DEVICE_ERROR;
@@ -827,7 +828,7 @@ namespace fatx {
 				buffer_cluster = found_cluster;
 				fat_offset = cluster_to_fat_offset(found_cluster);
 				m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-				m_pt_fs.read((char *)fat_buffer, 4096);
+				m_pt_fs.read((char *)fat_buffer, IO_BUFFER_SIZE);
 				if (!m_pt_fs.good()) {
 					m_pt_fs.clear();
 					metadata_set_corrupted_state();
@@ -841,10 +842,18 @@ namespace fatx {
 			return status;
 		}
 
+		// Read back fat_buffer as its corresponding contents in metadata.bin might have been changed by allocate_free_clusters
+		m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
+		m_pt_fs.read((char *)fat_buffer, IO_BUFFER_SIZE);
+		if (!m_pt_fs.good()) {
+			m_pt_fs.clear();
+			return io::status_t::STATUS_IO_DEVICE_ERROR;
+		}
+
 		// Replace the old eoc with the first cluster found above
 		fat_buffer[buffer_offset] = found_clusters[0].first;
 		m_pt_fs.seekg(fat_offset + METADATA_FAT_OFFSET, m_pt_fs.beg);
-		m_pt_fs.write((const char *)fat_buffer, 4096);
+		m_pt_fs.write((const char *)fat_buffer, IO_BUFFER_SIZE);
 		if (!m_pt_fs.good()) {
 			m_pt_fs.clear();
 			metadata_set_corrupted_state();
@@ -1352,12 +1361,12 @@ namespace fatx {
 			}
 			return true;
 		} else {
-			char buffer[4096 * 2] = { 0 };
+			char buffer[IO_BUFFER_SIZE * 2] = { 0 };
 			PUSER_DATA_AREA user_area = (PUSER_DATA_AREA)buffer;
 			user_area->last_cluster_used = 1;
 			user_area->is_corrupted = 1;
 			user_area->version = METADATA_VERSION_NUM;
-			PSUPERBLOCK superblock = (PSUPERBLOCK)&buffer[4096];
+			PSUPERBLOCK superblock = (PSUPERBLOCK)&buffer[IO_BUFFER_SIZE];
 			superblock->signature = FATX_SIGNATURE;
 			superblock->volume_id = 11223344 + m_pt_num;
 			superblock->cluster_size = 32;
@@ -1663,10 +1672,10 @@ namespace fatx {
 						if (ec1 || ec2) {
 							return false;
 						}
-						char buffer[4096];
+						char buffer[IO_BUFFER_SIZE];
 						m_pt_fs = std::move(*opt_metadata);
 						m_pt_fs.seekg(0, m_pt_fs.beg);
-						m_pt_fs.read(buffer, 4096);
+						m_pt_fs.read(buffer, IO_BUFFER_SIZE);
 						if (!m_pt_fs.good()) {
 							return false;
 						}
