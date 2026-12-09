@@ -5,7 +5,6 @@
 #include "machine.hpp"
 #include "console.hpp"
 #include "kernel.hpp"
-#include "kernel_version.hpp"
 #include "pe.hpp"
 #include "clock.hpp"
 #include "isettings.hpp"

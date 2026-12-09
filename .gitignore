@@ -7,6 +7,3 @@
 
 # Visual Studio Code Cache
 .vscode/
-
-#Test files
-src/nxbx/kernel_version.hpp
