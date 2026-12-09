@@ -746,6 +746,7 @@ namespace fatx {
 
 		while (true) {
 			prev_cluster = found_cluster;
+			assert((found_cluster - buffer_cluster) < (sizeof(T) == 2 ? 2048 : 1024));
 			T fat_entry = fat_buffer[found_cluster - buffer_cluster];
 			if constexpr (sizeof(T) == 2) {
 				found_cluster = fat_entry < FATX16_BOUNDARY ? fat_entry : (uint32_t)(int16_t)fat_entry;
@@ -782,6 +783,7 @@ namespace fatx {
 					return io::status_t::STATUS_IO_DEVICE_ERROR;
 				}
 			}
+			assert((prev_cluster - buffer_cluster) < (sizeof(T) == 2 ? 2048 : 1024));
 			fat_buffer[prev_cluster - buffer_cluster] = (T)FATX32_CLUSTER_FREE;
 		}
 
